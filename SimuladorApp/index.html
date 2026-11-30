@@ -415,6 +415,7 @@
 .opp-emb{font-size:12px;color:#475467;margin-top:2px}
 .opp-cli{font-size:12px;margin-top:5px;font-weight:600}
 .opp-uni{font-size:11.5px;color:#475467;font-weight:600}
+.opp-codcli{color:#1F4E79;font-weight:600;background:#eef3fa;border-radius:5px;padding:1px 6px;font-size:12px;white-space:nowrap}
 .opp-mud{background:#fdecc8;color:#b54708;border-radius:5px;padding:1px 6px;font-weight:600;font-size:11px;white-space:nowrap}
 .opp-precos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;font-size:13px}
 .opp-precos>div{background:#f7f9fc;border-radius:7px;padding:6px 8px}
@@ -458,6 +459,7 @@
       <span id="oppMargemPct" style="display:none">%</span>
     </div>
     <div class="opp-resumo" id="oppResumo"></div>
+    <button class="btn-secondary" id="oppExport" onclick="oppExportar()" style="margin:0 0 12px">⬇ Exportar Excel</button>
     <div id="oppLista"></div>
     <button class="btn-primary" id="oppMais" style="display:none;margin-top:4px" onclick="oppLimite+=50;renderOpp()">Mostrar mais</button>
     <div class="opp-ver" id="oppVersion"></div>
@@ -480,11 +482,11 @@
   Atualizando app...
 </div>
 
-<script src="data/data.js?v=202611300941"></script>
-<script src="data/oportunidades.js?v=202611300941"></script>
+<script src="data/data.js?v=202611301026"></script>
+<script src="data/oportunidades.js?v=202611301026"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=202611300941', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('sw.js?v=202611301026', { updateViaCache: 'none' }).then(reg => {
     // Verifica atualização imediatamente e sempre que o app volta ao foco
     reg.update();
     document.addEventListener('visibilitychange', () => {
@@ -571,7 +573,7 @@ function resetAll() {
 }
 
 // ─── TELA 4: OPORTUNIDADES ───────────────────────────────────────────────────
-let oppLimite = 50, oppReady = false;
+let oppLimite = 50, oppReady = false, oppUltimaLista = [];
 const OTAX = 0.9075;
 function oppMoney(x){ return (x<0?'-':'')+'R$ '+Math.round(Math.abs(x)).toLocaleString('pt-BR'); }
 function oppMoneyD(x){ return 'R$ '+Number(x).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
@@ -638,7 +640,8 @@ function renderOpp(){
   lista.sort((a,b)=>(b.lucro==null?-1e18:b.lucro)-(a.lucro==null?-1e18:a.lucro));
   const npos=lista.filter(x=>x.lucro!=null&&x.lucro>0).length;
   const soma=lista.reduce((s,x)=>s+(x.lucro&&x.lucro>0?x.lucro:0),0);
-  document.getElementById('oppResumo').innerHTML='<b>'+lista.length+'</b> oportunidades · <b>'+npos+'</b> com lucro positivo no preço alvo · potencial <b>'+oppMoney(soma)+'/ano</b>';
+  oppUltimaLista=lista;
+  document.getElementById('oppResumo').innerHTML='<b>'+lista.length+'</b> oportunidades · <b>'+npos+'</b> com margem positiva no preço alvo';
   const slice=lista.slice(0,oppLimite);
   document.getElementById('oppLista').innerHTML = slice.length? slice.map(x=>oppCard(x.row)).join('') : '<p class="opp-sub">Nenhuma oportunidade com esses filtros.</p>';
   document.getElementById('oppMais').style.display = lista.length>oppLimite?'':'none';
@@ -655,7 +658,7 @@ function oppCard(row){
   precos+='<div><span class="lbl">Pagava / emb</span>'+embP(row[11])+' · <span class="'+oppCls(ePago&&ePago.m)+'">'+(ePago?oppPct(ePago.m):'—')+'</span>'+(ePago?' · <span class="opp-uni">R$ '+oppNum(ePago.u)+'/L</span>':'')+'</div>';
   if(row[12]!=null) precos+='<div><span class="lbl">Promo atual / emb</span>'+embP(row[12])+' · <span class="'+oppCls(ePromo&&ePromo.m)+'">'+(ePromo?oppPct(ePromo.m):'—')+'</span>'+(ePromo?' · <span class="opp-uni">R$ '+oppNum(ePromo.u)+'/L</span>':'')+'</div>';
   return '<div class="opp-card">'
-    +'<div class="opp-top"><div class="opp-nome">'+nome+'</div><div class="opp-lucro '+oppCls(eAlvo&&eAlvo.m)+'">'+(lucro!=null?oppMoney(lucro)+'/ano'+(eAlvo?'<br><span class="opp-uni">unitária R$ '+oppNum(eAlvo.u)+'/L</span>':''):'—')+'</div></div>'
+    +'<div class="opp-top"><div class="opp-nome">'+nome+' <span class="opp-codcli">cód '+row[23]+'</span></div><div class="opp-lucro '+oppCls(eAlvo&&eAlvo.m)+'">'+(eAlvo?'unitária R$ '+oppNum(eAlvo.u)+'/L':'—')+'</div></div>'
     +'<div class="opp-meta"><b>'+fam+'</b> · <span class="opp-cod">cód '+row[6]+'</span>'+(row[19]?' <span class="opp-mud">🔁 mudança de embalagem</span>':'')+'</div>'
     +'<div class="opp-emb">'+(OPP_EMB[row[18]]||'')+'</div>'
     +'<div class="opp-meta">'+row[8].toLocaleString('pt-BR')+' L/ano · parou há '+row[10]+' meses · últ '+row[9]+'</div>'
@@ -676,7 +679,23 @@ function oppTestar(inp){
   if(!vEmb||!fa){ out.textContent=''; return; }
   const e=oppEngine(vEmb/fa,row);   // input por embalagem -> R$/L
   if(!e){ out.textContent=''; return; }
-  out.innerHTML='margem <span class="'+oppCls(e.m)+'">'+oppPct(e.m)+'</span> · '+oppMoney((+d.va)*e.u)+'/ano · <span class="opp-uni">unitária R$ '+oppNum(e.u)+'/L</span>';
+  out.innerHTML='margem <span class="'+oppCls(e.m)+'">'+oppPct(e.m)+'</span> · <span class="opp-uni">unitária R$ '+oppNum(e.u)+'/L</span>';
+}
+
+function oppExportar(){
+  if(!oppUltimaLista || !oppUltimaLista.length) return;
+  const head=['Código cliente','Nome cliente','Código produto','Nome produto','Pagava (R$)','Última compra do produto','Última compra do cliente'];
+  const esc=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+  const lines=[head.map(esc).join(';')];
+  for(const x of oppUltimaLista){
+    const r=x.row, pag=(r[11]!=null)?(r[11]*r[15]).toFixed(2).replace('.',','):'';
+    lines.push([r[23], OPP_N[r[0]]||'', r[6], OPP_EMB[r[18]]||'', pag, r[9]||'', r[20]||''].map(esc).join(';'));
+  }
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='oportunidades_'+(new Date().toISOString().slice(0,10))+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
 // ─── TELA 1: CLIENTE ─────────────────────────────────────────────────────────
