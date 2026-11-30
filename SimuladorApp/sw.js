@@ -1,5 +1,5 @@
-﻿const CACHE = 'simulador-mg-202611301026';
-const STATIC = ['./', './index.html', './manifest.json', './data/oportunidades.js'];
+﻿const CACHE = 'simulador-mg-202611301200';
+const STATIC = ['./', './index.html', './manifest.json', './data/oportunidades.js', './config.js', './auth.js', './vendor/msal-browser.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC)));
@@ -14,6 +14,8 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  // Login MSAL: NUNCA interceptar cross-origin (login.microsoftonline.com) nem requisições não-GET
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   // data.js: sempre da rede real, ignorando cache HTTP do navegador
   if (e.request.url.includes('data/data.js')) {
     e.respondWith(
