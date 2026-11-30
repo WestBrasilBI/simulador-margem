@@ -414,6 +414,7 @@
 .opp-cod{color:#1F4E79;font-weight:600;background:#eef3fa;border-radius:5px;padding:1px 6px}
 .opp-emb{font-size:12px;color:#475467;margin-top:2px}
 .opp-cli{font-size:12px;margin-top:5px;font-weight:600}
+.opp-uni{font-size:11.5px;color:#475467;font-weight:600}
 .opp-mud{background:#fdecc8;color:#b54708;border-radius:5px;padding:1px 6px;font-weight:600;font-size:11px;white-space:nowrap}
 .opp-precos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;font-size:13px}
 .opp-precos>div{background:#f7f9fc;border-radius:7px;padding:6px 8px}
@@ -431,10 +432,18 @@
     <div class="opp-filtros">
       <select id="oppVend" onchange="renderOpp()"></select>
       <select id="oppCoord" onchange="renderOpp()"></select>
-      <select id="oppRamo" onchange="renderOpp()">
-        <option value="">Todos os canais</option>
-        <option value="5">Revenda</option>
-        <option value="6">Consumo (B2B)</option>
+      <select id="oppGestor" onchange="renderOpp()">
+        <option value="">Todos os gestores</option>
+        <option value="S">Sabrina</option>
+        <option value="A">Adriano</option>
+      </select>
+      <select id="oppTempo" onchange="renderOpp()">
+        <option value="0">Qualquer tempo s/ compra</option>
+        <option value="4">Parou há 4+ meses</option>
+        <option value="6">Parou há 6+ meses</option>
+        <option value="12">Parou há 12+ meses</option>
+        <option value="18">Parou há 18+ meses</option>
+        <option value="24">Parou há 24+ meses</option>
       </select>
       <input class="opp-busca" id="oppBusca" placeholder="Buscar cliente ou produto" oninput="renderOpp()" autocomplete="off">
     </div>
@@ -471,11 +480,11 @@
   Atualizando app...
 </div>
 
-<script src="data/data.js?v=202611300916"></script>
-<script src="data/oportunidades.js?v=202611300916"></script>
+<script src="data/data.js?v=202611300941"></script>
+<script src="data/oportunidades.js?v=202611300941"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=202611300916', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('sw.js?v=202611300941', { updateViaCache: 'none' }).then(reg => {
     // Verifica atualização imediatamente e sempre que o app volta ao foco
     reg.update();
     document.addEventListener('visibilitychange', () => {
@@ -611,7 +620,7 @@ function oppInit(){
 
 function renderOpp(){
   if(typeof OPORTUNIDADES==='undefined') return;
-  const fv=document.getElementById('oppVend').value, fc=document.getElementById('oppCoord').value, fr=document.getElementById('oppRamo').value;
+  const fv=document.getElementById('oppVend').value, fc=document.getElementById('oppCoord').value, fg=document.getElementById('oppGestor').value, ft=+document.getElementById('oppTempo').value;
   const q=(document.getElementById('oppBusca').value||'').trim().toUpperCase();
   const alvo=document.getElementById('oppAlvo').value;
   document.getElementById('oppMargem').style.display = alvo==='margem'?'':'none';
@@ -620,7 +629,8 @@ function renderOpp(){
   for(const row of OPORTUNIDADES){
     if(fv!=='' && String(row[2])!==fv) continue;
     if(fc!=='' && String(row[3])!==fc) continue;
-    if(fr!=='' && row[4]!==fr) continue;
+    if(fg!=='' && row[22]!==fg) continue;
+    if(ft && row[10]<ft) continue;
     if(q){ const nome=(OPP_N[row[0]]||'').toUpperCase(), fam=(OPP_F[row[5]]||'').toUpperCase(), cod=(row[6]||'').toUpperCase(); if(nome.indexOf(q)<0 && fam.indexOf(q)<0 && cod.indexOf(q)<0) continue; }
     const price=oppAlvoPreco(row), e=oppEngine(price,row);
     lista.push({row, lucro: e? row[8]*e.u : null});
@@ -642,10 +652,10 @@ function oppCard(row){
   const ePago=oppEngine(row[11],row), ePromo=row[12]!=null?oppEngine(row[12],row):null;
   const fa=row[15], embP=rl=>(rl==null?'—':oppMoneyD(rl*fa));
   let precos='';
-  precos+='<div><span class="lbl">Pagava / emb</span>'+embP(row[11])+' · <span class="'+oppCls(ePago&&ePago.m)+'">'+(ePago?oppPct(ePago.m):'—')+'</span></div>';
-  if(row[12]!=null) precos+='<div><span class="lbl">Promo atual / emb</span>'+embP(row[12])+' · <span class="'+oppCls(ePromo&&ePromo.m)+'">'+(ePromo?oppPct(ePromo.m):'—')+'</span></div>';
+  precos+='<div><span class="lbl">Pagava / emb</span>'+embP(row[11])+' · <span class="'+oppCls(ePago&&ePago.m)+'">'+(ePago?oppPct(ePago.m):'—')+'</span>'+(ePago?' · <span class="opp-uni">R$ '+oppNum(ePago.u)+'/L</span>':'')+'</div>';
+  if(row[12]!=null) precos+='<div><span class="lbl">Promo atual / emb</span>'+embP(row[12])+' · <span class="'+oppCls(ePromo&&ePromo.m)+'">'+(ePromo?oppPct(ePromo.m):'—')+'</span>'+(ePromo?' · <span class="opp-uni">R$ '+oppNum(ePromo.u)+'/L</span>':'')+'</div>';
   return '<div class="opp-card">'
-    +'<div class="opp-top"><div class="opp-nome">'+nome+'</div><div class="opp-lucro '+oppCls(eAlvo&&eAlvo.m)+'">'+(lucro!=null?oppMoney(lucro)+'/ano':'—')+'</div></div>'
+    +'<div class="opp-top"><div class="opp-nome">'+nome+'</div><div class="opp-lucro '+oppCls(eAlvo&&eAlvo.m)+'">'+(lucro!=null?oppMoney(lucro)+'/ano'+(eAlvo?'<br><span class="opp-uni">unitária R$ '+oppNum(eAlvo.u)+'/L</span>':''):'—')+'</div></div>'
     +'<div class="opp-meta"><b>'+fam+'</b> · <span class="opp-cod">cód '+row[6]+'</span>'+(row[19]?' <span class="opp-mud">🔁 mudança de embalagem</span>':'')+'</div>'
     +'<div class="opp-emb">'+(OPP_EMB[row[18]]||'')+'</div>'
     +'<div class="opp-meta">'+row[8].toLocaleString('pt-BR')+' L/ano · parou há '+row[10]+' meses · últ '+row[9]+'</div>'
@@ -666,7 +676,7 @@ function oppTestar(inp){
   if(!vEmb||!fa){ out.textContent=''; return; }
   const e=oppEngine(vEmb/fa,row);   // input por embalagem -> R$/L
   if(!e){ out.textContent=''; return; }
-  out.innerHTML='margem <span class="'+oppCls(e.m)+'">'+oppPct(e.m)+'</span> · '+oppMoney((+d.va)*e.u)+'/ano';
+  out.innerHTML='margem <span class="'+oppCls(e.m)+'">'+oppPct(e.m)+'</span> · '+oppMoney((+d.va)*e.u)+'/ano · <span class="opp-uni">unitária R$ '+oppNum(e.u)+'/L</span>';
 }
 
 // ─── TELA 1: CLIENTE ─────────────────────────────────────────────────────────
