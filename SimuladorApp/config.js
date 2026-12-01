@@ -13,8 +13,8 @@
  */
 window.CONFIG = {
   // Liga/desliga a exigência de login. false = app abre direto, sem login.
-  // MANTER false até a TI autorizar o redirect do simulador-margem no Entra (ver topo deste arquivo).
-  LOGIN_ATIVO: false,
+  // TI autorizou os redirects do simulador-margem no Entra em 01/12/2026 → login LIGADO.
+  LOGIN_ATIVO: true,
 
   TENANT_ID: '1516fbda-e5c5-429f-8c31-bf8dc4dedc55',   // WEST
   CLIENT_ID: '7b109c34-9e32-47c8-970d-4f03ed0c0d08',   // West Brasil - Pesquisa de Preços (reaproveitado)
