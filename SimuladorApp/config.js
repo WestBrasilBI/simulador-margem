@@ -9,7 +9,7 @@
  * (é o mesmo registro já usado pelo Consulta de Preços).
  * O Simulador NÃO acessa dados externos (tudo embutido em data/*.js); ele só autentica o
  * usuário e confere o domínio. Basta o login (User.Read já está consentido).
- * Enquanto a TI não autorizar o redirect, deixar LOGIN_ATIVO: false para o app não travar.
+ * TI autorizou os redirects do simulador-margem no Entra em 01/12/2026 -> login ligado abaixo.
  */
 window.CONFIG = {
   // Liga/desliga a exigência de login. false = app abre direto, sem login.
