@@ -27,18 +27,40 @@ const Auth = (() => {
       cache: { cacheLocation: 'localStorage' },
     });
     await app.initialize();
-    await app.handleRedirectPromise().catch(() => {});
+    // retorno do login por REDIRECT (celular): processa o código antes de olhar as contas
+    let redir = null;
+    try { redir = await app.handleRedirectPromise(); } catch (e) { diag({ via: 'redirect-erro', err: String(e && e.message) }); }
+    if (redir && redir.account) {
+      diag({ via: 'redirect', ok: !!contaPermitida(redir.account), conta: redir.account.username, tenant: redir.account.tenantId });
+      if (contaPermitida(redir.account)) { conta = redir.account; app.setActiveAccount(conta); return conta; }
+      await app.clearCache({ account: redir.account }).catch(() => {});  // conta errada: não trava, volta pro login
+      return null;
+    }
     conta = app.getAllAccounts().find(contaPermitida) || null;
     if (conta) app.setActiveAccount(conta);
     return conta;
   }
 
+  // Celular / PWA instalado (standalone): popup é bloqueado -> usa REDIRECT. No desktop usa popup.
+  function usarRedirect() {
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true
+        || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    } catch (e) { return false; }
+  }
+
   async function entrar() {
-    const res = await app.loginPopup({
+    const opts = {
       scopes: CFG.ESCOPO_LOGIN || ['User.Read'],
       prompt: 'select_account',
       extraQueryParameters: { domain_hint: CFG.DOMINIO_PERMITIDO },
-    });
+    };
+    if (usarRedirect()) {
+      await app.loginRedirect(opts);   // navega p/ Microsoft; o retorno é tratado no iniciar()
+      return null;
+    }
+    const res = await app.loginPopup(opts);
     const c = (res && res.account) || null;
     diag({ via: 'popup', ok: !!(c && contaPermitida(c)), conta: c && c.username, tenant: c && c.tenantId });
     if (c && contaPermitida(c)) { conta = c; app.setActiveAccount(c); return c; }
@@ -49,7 +71,7 @@ const Auth = (() => {
     throw new Error('login não concluído');
   }
 
-  const sair = () => app.logoutPopup({ account: conta }).catch(() => {});
+  const sair = () => (usarRedirect() ? app.logoutRedirect({ account: conta }) : app.logoutPopup({ account: conta })).catch(() => {});
 
   return {
     get ativo() { return ativo; },
