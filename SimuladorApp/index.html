@@ -512,14 +512,14 @@
   Atualizando app...
 </div>
 
-<script src="data/data.js?v=202612101117"></script>
-<script src="data/oportunidades.js?v=202612101117"></script>
+<script src="data/data.js?v=202612101147"></script>
+<script src="data/oportunidades.js?v=202612101147"></script>
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="auth.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=202612101117', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('sw.js?v=202612101147', { updateViaCache: 'none' }).then(reg => {
     // Verifica atualização imediatamente e sempre que o app volta ao foco
     reg.update();
     document.addEventListener('visibilitychange', () => {
@@ -719,7 +719,7 @@ function oppCard(row){
   const fa=row[15], embP=rl=>(rl==null?'—':oppMoneyD(rl*fa));
   let precos='';
   precos+='<div><span class="lbl">Pagava / emb</span>'+embP(row[11])+' · <span class="'+oppCls(ePago&&ePago.m)+'">'+(ePago?oppPct(ePago.m):'—')+'</span>'+(ePago?' · <span class="opp-uni">R$ '+oppNum(ePago.u)+'/L</span>':'')+'</div>';
-  if(row[12]!=null) precos+='<div><span class="lbl">Promo atual / emb</span>'+embP(row[12])+' · <span class="'+oppCls(ePromo&&ePromo.m)+'">'+(ePromo?oppPct(ePromo.m):'—')+'</span>'+(ePromo?' · <span class="opp-uni">R$ '+oppNum(ePromo.u)+'/L</span>':'')+'</div>';
+  if(row[12]!=null) precos+='<div><span class="lbl">Melhor promo atual / emb</span>'+embP(row[12])+' · <span class="'+oppCls(ePromo&&ePromo.m)+'">'+(ePromo?oppPct(ePromo.m):'—')+'</span>'+(ePromo?' · <span class="opp-uni">R$ '+oppNum(ePromo.u)+'/L</span>':'')+'</div>';
   return '<div class="opp-card">'
     +'<div class="opp-top"><div class="opp-nome">'+nome+' <span class="opp-codcli">cód '+row[23]+'</span></div><div class="opp-lucro '+oppCls(eAlvo&&eAlvo.m)+'">'+(eAlvo?'unitária R$ '+oppNum(eAlvo.u)+'/L':'—')+'</div></div>'
     +'<div class="opp-meta"><b>'+fam+'</b> · <span class="opp-cod">cód '+row[6]+'</span>'+(row[19]?' <span class="opp-mud">🔁 mudança de embalagem</span>':'')+'</div>'
