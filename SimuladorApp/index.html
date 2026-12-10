@@ -512,14 +512,14 @@
   Atualizando app...
 </div>
 
-<script src="data/data.js?v=202612021755"></script>
-<script src="data/oportunidades.js?v=202612021755"></script>
+<script src="data/data.js?v=202612101054"></script>
+<script src="data/oportunidades.js?v=202612101054"></script>
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="auth.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=202612021755', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('sw.js?v=202612101054', { updateViaCache: 'none' }).then(reg => {
     // Verifica atualização imediatamente e sempre que o app volta ao foco
     reg.update();
     document.addEventListener('visibilitychange', () => {
