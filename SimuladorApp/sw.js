@@ -1,4 +1,4 @@
-﻿const CACHE = 'simulador-mg-202612180944';
+﻿const CACHE = 'simulador-mg-202612210909';
 const STATIC = ['./', './index.html', './manifest.json', './data/oportunidades.js', './config.js', './auth.js', './vendor/msal-browser.min.js'];
 
 self.addEventListener('install', e => {
